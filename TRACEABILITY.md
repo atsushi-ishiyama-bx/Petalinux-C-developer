@@ -3,7 +3,7 @@
 | 要件 | 設計 | 実装 | テスト |
 |---|---|---|---|
 | FR-01, FR-02 | Linux単独実行、PixCopyProc | `pixcopyproc.c`, `Makefile` | ビルド |
-| FR-03 | mmapした4バイト画素をコピー | `pixcopy_copy_frame` | `test_rotation_90` |
+| FR-03 | コピー元をmmapし、`/dev/mem`で指定物理アドレスへ4バイト画素をコピー | `main`, `pixcopy_copy_frame` | `test_rotation_90`、実機動作確認 |
 | FR-04 | 必須6設定値 | `load_config` | ビルド、実機設定 |
 | FR-05 | 回転後寸法で比率検証 | `aspect_matches` | `test_invalid_aspect_ratio` |
 | FR-06 | 0/90/180/270度 | `pixcopy_copy_frame` | `test_rotation_90` |

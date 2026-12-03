@@ -20,6 +20,7 @@ flowchart TD
         COPY["pixcopy_copy_frame"]
         TRIM["trim"]
         PARSE["parse_decimal"]
+        PARSE_ADDRESS["parse_hex_address"]
         VALIDATE["pixcopy_validate_config"]
         ERROR["set_error"]
         ASPECT["aspect_matches"]
@@ -29,6 +30,7 @@ flowchart TD
         MAIN --> LOAD
         MAIN --> MULTIPLY
         MAIN --> COPY
+        MAIN --> PARSE_ADDRESS
         MAIN -. "登録" .-> SIGNAL_HANDLER
 
         LOAD --> TRIM
@@ -50,7 +52,7 @@ flowchart TD
 
     class MAIN entry;
     class COPY,VALIDATE public;
-    class USAGE,LOAD,MULTIPLY,TRIM,PARSE,ERROR,ASPECT,SIGNAL_HANDLER internal;
+    class USAGE,LOAD,MULTIPLY,TRIM,PARSE,PARSE_ADDRESS,ERROR,ASPECT,SIGNAL_HANDLER internal;
 ```
 
 ## 凡例

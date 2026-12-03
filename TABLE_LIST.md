@@ -26,6 +26,7 @@ PixCopyProcはデータベースを使用しないため、本書では構造体
 |---:|---|---|---|
 | 1 | `PIXEL_BYTES` | `4U` | 32bit RGB画像の1画素当たりのバイト数 |
 | 2 | `CONFIG_PATH` | `/usr/bin/PixCopyProc.ini` | 初期設定ファイルの固定パス |
+| 3 | `PHYSICAL_MEMORY_PATH` | `/dev/mem` | コピー先物理メモリーをマッピングするデバイス |
 
 ## 3. グローバル変数一覧
 

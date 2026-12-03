@@ -1,3 +1,4 @@
+#define _FILE_OFFSET_BITS 64
 #define _POSIX_C_SOURCE 200809L
 
 #include "pixcopyproc.h"
@@ -19,6 +20,7 @@
 
 #define PIXEL_BYTES 4U
 #define CONFIG_PATH "/usr/bin/PixCopyProc.ini"
+#define PHYSICAL_MEMORY_PATH "/dev/mem"
 
 static volatile sig_atomic_t stop_requested;
 
@@ -211,6 +213,36 @@ static int parse_decimal(const char *text, uint32_t *value)
     return 0;
 }
 
+static int parse_hex_address(const char *text, uint64_t *value)
+{
+    uint64_t parsed = 0U;
+
+    if (text == NULL || value == NULL || text[0] != '0' ||
+        (text[1] != 'x' && text[1] != 'X') || text[2] == '\0') {
+        return -1;
+    }
+    for (const unsigned char *character = (const unsigned char *)text + 2;
+         *character != '\0'; ++character) {
+        uint32_t digit;
+
+        if (*character >= '0' && *character <= '9') {
+            digit = (uint32_t)(*character - '0');
+        } else if (*character >= 'a' && *character <= 'f') {
+            digit = (uint32_t)(*character - 'a') + 10U;
+        } else if (*character >= 'A' && *character <= 'F') {
+            digit = (uint32_t)(*character - 'A') + 10U;
+        } else {
+            return -1;
+        }
+        if (parsed > (UINT64_MAX - digit) / 16U) {
+            return -1;
+        }
+        parsed = parsed * 16U + digit;
+    }
+    *value = parsed;
+    return 0;
+}
+
 static int load_config(const char *path, pixcopy_config_t *config,
                        char *error, size_t error_size)
 {
@@ -330,22 +362,29 @@ static int load_config(const char *path, pixcopy_config_t *config,
 
 static void usage(const char *program)
 {
-    fprintf(stderr, "Usage: %s --source FILE --destination FILE\n",
+    fprintf(stderr,
+            "Usage: %s --source FILE --destination-address 0xADDRESS\n",
             program);
 }
 
 int main(int argc, char **argv)
 {
     const char *source_path = NULL;
-    const char *destination_path = NULL;
+    uint64_t destination_address = 0U;
+    bool destination_address_set = false;
     pixcopy_config_t config;
     char error[256];
     int source_fd = -1;
     int destination_fd = -1;
     uint8_t *source = MAP_FAILED;
     uint8_t *destination = MAP_FAILED;
+    uint8_t *destination_mapping = MAP_FAILED;
     size_t source_size;
     size_t destination_size;
+    size_t destination_mapping_size;
+    size_t destination_page_offset;
+    uint64_t destination_page_address;
+    long page_size;
     struct stat source_stat;
     int result = EXIT_FAILURE;
 
@@ -353,15 +392,19 @@ int main(int argc, char **argv)
         if (strcmp(argv[argument], "--source") == 0 &&
                    argument + 1 < argc) {
             source_path = argv[++argument];
-        } else if (strcmp(argv[argument], "--destination") == 0 &&
-                   argument + 1 < argc) {
-            destination_path = argv[++argument];
+        } else if (strcmp(argv[argument], "--destination-address") == 0 &&
+                   argument + 1 < argc &&
+                   parse_hex_address(argv[argument + 1],
+                                     &destination_address) == 0) {
+            ++argument;
+            destination_address_set = true;
         } else {
             usage(argv[0]);
             return EXIT_FAILURE;
         }
     }
-    if (source_path == NULL || destination_path == NULL) {
+    if (source_path == NULL || !destination_address_set ||
+        destination_address % PIXEL_BYTES != 0U) {
         usage(argv[0]);
         return EXIT_FAILURE;
     }
@@ -378,28 +421,53 @@ int main(int argc, char **argv)
         fprintf(stderr, "PixCopyProc: frame size overflows size_t\n");
         return EXIT_FAILURE;
     }
+    page_size = sysconf(_SC_PAGESIZE);
+    if (page_size <= 0) {
+        fprintf(stderr, "PixCopyProc: cannot determine page size\n");
+        return EXIT_FAILURE;
+    }
+    destination_page_address =
+        destination_address - destination_address % (uint64_t)page_size;
+    destination_page_offset =
+        (size_t)(destination_address - destination_page_address);
+    if (destination_page_address > (uint64_t)INT64_MAX ||
+        destination_size > SIZE_MAX - destination_page_offset) {
+        fprintf(stderr, "PixCopyProc: destination address range is invalid\n");
+        return EXIT_FAILURE;
+    }
+    destination_mapping_size = destination_page_offset + destination_size;
+    if ((uint64_t)destination_mapping_size >
+        (uint64_t)INT64_MAX - destination_page_address) {
+        fprintf(stderr, "PixCopyProc: destination address range is invalid\n");
+        return EXIT_FAILURE;
+    }
+
     source_fd = open(source_path, O_RDONLY);
-    destination_fd = open(destination_path, O_RDWR | O_CREAT, 0660);
+    destination_fd = open(PHYSICAL_MEMORY_PATH, O_RDWR | O_SYNC);
     if (source_fd < 0 || destination_fd < 0) {
-        fprintf(stderr, "PixCopyProc: cannot open memory files: %s\n",
+        fprintf(stderr, "PixCopyProc: cannot open source or /dev/mem: %s\n",
                 strerror(errno));
         goto cleanup;
     }
-    if (fstat(source_fd, &source_stat) != 0 ||
-        (S_ISREG(source_stat.st_mode) &&
-         (uintmax_t)source_stat.st_size < source_size) ||
-        ftruncate(destination_fd, (off_t)destination_size) != 0) {
-        fprintf(stderr, "PixCopyProc: memory region size is invalid: %s\n",
+    if (fstat(source_fd, &source_stat) != 0) {
+        fprintf(stderr, "PixCopyProc: cannot inspect source: %s\n",
                 strerror(errno));
+        goto cleanup;
+    }
+    if (S_ISREG(source_stat.st_mode) &&
+        (uintmax_t)source_stat.st_size < source_size) {
+        fprintf(stderr, "PixCopyProc: source file is smaller than the frame\n");
         goto cleanup;
     }
     source = mmap(NULL, source_size, PROT_READ, MAP_SHARED, source_fd, 0);
-    destination = mmap(NULL, destination_size, PROT_READ | PROT_WRITE,
-                       MAP_SHARED, destination_fd, 0);
-    if (source == MAP_FAILED || destination == MAP_FAILED) {
+    destination_mapping =
+        mmap(NULL, destination_mapping_size, PROT_READ | PROT_WRITE,
+             MAP_SHARED, destination_fd, (off_t)destination_page_address);
+    if (source == MAP_FAILED || destination_mapping == MAP_FAILED) {
         fprintf(stderr, "PixCopyProc: mmap failed: %s\n", strerror(errno));
         goto cleanup;
     }
+    destination = destination_mapping + destination_page_offset;
     if (signal(SIGINT, handle_signal) == SIG_ERR ||
         signal(SIGTERM, handle_signal) == SIG_ERR) {
         fprintf(stderr, "PixCopyProc: cannot install signal handler\n");
@@ -429,8 +497,8 @@ cleanup:
     if (source != MAP_FAILED) {
         (void)munmap(source, source_size);
     }
-    if (destination != MAP_FAILED) {
-        (void)munmap(destination, destination_size);
+    if (destination_mapping != MAP_FAILED) {
+        (void)munmap(destination_mapping, destination_mapping_size);
     }
     if (source_fd >= 0) {
         (void)close(source_fd);

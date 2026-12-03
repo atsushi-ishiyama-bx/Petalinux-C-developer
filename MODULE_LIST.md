@@ -12,9 +12,10 @@
 | 6 | `handle_signal` | ファイル内 | `void` | `SIGINT`または`SIGTERM`受信時に終了要求フラグを設定する。OS／標準ライブラリAPIは直接使用しない。 |
 | 7 | `trim` | ファイル内 | `char *` | 文字列の先頭と末尾にある空白文字を除去する。使用ライブラリ: `strlen`。 |
 | 8 | `parse_decimal` | ファイル内 | `int` | 10進数文字列を`uint32_t`へ変換し、不正文字とオーバーフローを検出する。OS／標準ライブラリAPIは使用しない。 |
-| 9 | `load_config` | ファイル内 | `int` | 初期設定ファイルを解析し、設定値の重複・不足・形式および内容を検証する。使用ライブラリ: `memset`、`fopen`、`fgets`、`strchr`、`feof`、`strlen`、`strcmp`、`ferror`、`fclose`、`strerror`。 |
-| 10 | `usage` | ファイル内 | `void` | コマンドラインの使用方法を標準エラー出力へ表示する。使用ライブラリ: `fprintf`。 |
-| 11 | `main` | エントリーポイント | `int` | 引数解析、設定読込み、メモリーマッピング、周期コピー、終了処理を制御する。使用API: `strcmp`、`fprintf`、`strerror`、`open`、`fstat`、`ftruncate`、`mmap`、`signal`、`nanosleep`、`munmap`、`close`。 |
+| 9 | `parse_hex_address` | ファイル内 | `int` | `0x`から始まる16進数文字列を64bit物理アドレスへ変換し、不正文字とオーバーフローを検出する。OS／標準ライブラリAPIは使用しない。 |
+| 10 | `load_config` | ファイル内 | `int` | 初期設定ファイルを解析し、設定値の重複・不足・形式および内容を検証する。使用ライブラリ: `memset`、`fopen`、`fgets`、`strchr`、`feof`、`strlen`、`strcmp`、`ferror`、`fclose`、`strerror`。 |
+| 11 | `usage` | ファイル内 | `void` | コマンドラインの使用方法を標準エラー出力へ表示する。使用ライブラリ: `fprintf`。 |
+| 12 | `main` | エントリーポイント | `int` | 引数解析、設定読込み、`/dev/mem`による物理メモリーマッピング、周期コピー、終了処理を制御する。使用API: `strcmp`、`fprintf`、`strerror`、`sysconf`、`open`、`fstat`、`mmap`、`signal`、`nanosleep`、`munmap`、`close`。 |
 
 ## 公開モジュールの入出力
 

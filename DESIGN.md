@@ -18,10 +18,13 @@
 ## 2. 前提とインターフェース
 
 - 1画素は4バイトのRGBxデータとし、4バイトを変更せずコピーする。
-- `--source` と `--destination` で指定したLinuxファイルまたはデバイスを、
-  それぞれオフセット0から `mmap(2)` する。VFBデバイス固有の設定は行わない。
+- `--source`で指定したLinuxファイルまたはデバイスをオフセット0から
+  `mmap(2)`する。VFBデバイス固有の設定は行わない。
+- コピー先は`--destination-address`で`0x`から始まる物理アドレスを指定する。
+  `/dev/mem`をページ境界から`mmap(2)`し、指定アドレスまでのオフセットを
+  加えた領域へコピーする。アドレスは4バイト境界とする。
 - `/usr/bin/PixCopyProc.ini`の設定値は数値6項目のみとする。入力・出力
-  パスはCLIで指定する。
+  コピー元パスとコピー先物理アドレスはCLIで指定する。
 - コピー先の寸法は、回転後の映像の論理寸法とする。90/270度では幅と高さが
   入れ替わるため、アスペクト比判定も回転後の寸法で行う。
 - 寸法が異なる場合は最近傍サンプリングで拡大・縮小する。
@@ -44,7 +47,7 @@
 
 ## 5. エラー処理
 
-設定、サイズ計算、open、fstat、ftruncate、mmap、シグナル登録、
+設定、サイズ計算、物理アドレス、open、fstat、mmap、シグナル登録、
 nanosleep、munmap、closeの各段階で失敗を検出する。終了時には確保した
 マッピングとファイルディスクリプターを解放する。
 
@@ -52,7 +55,8 @@ nanosleep、munmap、closeの各段階で失敗を検出する。終了時には
 
 ```sh
 make
-./PixCopyProc --source /path/to/vfb --destination /path/to/output
+sudo ./PixCopyProc --source /path/to/vfb \
+  --destination-address 0x80000000
 ```
 
 設定ファイルは `/usr/bin/PixCopyProc.ini` に配置する。
