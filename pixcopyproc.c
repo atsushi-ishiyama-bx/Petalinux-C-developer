@@ -95,6 +95,8 @@ int pixcopy_copy_frame(const pixcopy_config_t *config,
     size_t destination_required;
     uint32_t rotated_width;
     uint32_t rotated_height;
+    const uint32_t *source_pixels;
+    uint32_t *destination_pixels;
 
     if (pixcopy_validate_config(config, error, error_size) != 0 ||
         source == NULL || destination == NULL) {
@@ -118,6 +120,8 @@ int pixcopy_copy_frame(const pixcopy_config_t *config,
         set_error(error, error_size, "mapped memory is smaller than the frame");
         return -1;
     }
+    source_pixels = (const uint32_t *)source;
+    destination_pixels = (uint32_t *)destination;
 
     if (config->rotation_degrees == 90U || config->rotation_degrees == 270U) {
         rotated_width = config->source_height;
@@ -135,8 +139,8 @@ int pixcopy_copy_frame(const pixcopy_config_t *config,
                                             config->destination_width);
             uint32_t source_x;
             uint32_t source_y;
-            size_t source_offset;
-            size_t destination_offset;
+            size_t source_index;
+            size_t destination_index;
 
             switch (config->rotation_degrees) {
             case 0U:
@@ -156,12 +160,10 @@ int pixcopy_copy_frame(const pixcopy_config_t *config,
                 source_y = rotated_x;
                 break;
             }
-            source_offset = ((size_t)source_y * config->source_width +
-                             source_x) * PIXEL_BYTES;
-            destination_offset = ((size_t)y * config->destination_width +
-                                  x) * PIXEL_BYTES;
-            memcpy(destination + destination_offset, source + source_offset,
-                   PIXEL_BYTES);
+            source_index = (size_t)source_y * config->source_width + source_x;
+            destination_index =
+                (size_t)y * config->destination_width + x;
+            destination_pixels[destination_index] = source_pixels[source_index];
         }
     }
     return 0;
