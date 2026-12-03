@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixCopyProc モジュール関連図</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Noto Sans JP", "Yu Gothic", sans-serif;
+      background: #f4f7fb;
+      color: #172033;
+    }
+    body {
+      margin: 0;
+      padding: 32px;
+    }
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 28px;
+      background: #ffffff;
+      border: 1px solid #d7dfeb;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgb(35 55 80 / 8%);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    p {
+      margin: 0 0 20px;
+      color: #536176;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid #d7dfeb;
+      border-radius: 8px;
+      background: #fbfcfe;
+    }
+    .group {
+      fill: none;
+      stroke: #9aa9bd;
+      stroke-width: 1.5;
+      stroke-dasharray: 7 5;
+    }
+    .group-title {
+      fill: #536176;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .module {
+      fill: #e9f2ff;
+      stroke: #2f6fbb;
+      stroke-width: 2;
+    }
+    .public {
+      fill: #e7f8ee;
+      stroke: #278553;
+    }
+    .entry {
+      fill: #fff2d9;
+      stroke: #b47516;
+    }
+    .module-name {
+      fill: #172033;
+      font-size: 14px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    .edge {
+      fill: none;
+      stroke: #5d6d82;
+      stroke-width: 1.7;
+      marker-end: url(#arrow);
+    }
+    .signal-edge {
+      stroke: #b14c4c;
+      stroke-dasharray: 6 4;
+      marker-end: url(#signal-arrow);
+    }
+    .legend {
+      font-size: 13px;
+      fill: #3f4c60;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>PixCopyProc モジュール関連図</h1>
+    <p>
+      <code>pixcopyproc.c</code>内の関数呼び出し関係を示す。
+      実線は関数呼び出し、赤色の破線はシグナルハンドラーの登録を表す。
+    </p>
+
+    <svg viewBox="0 0 940 900" role="img"
+         aria-labelledby="diagram-title diagram-description">
+      <title id="diagram-title">PixCopyProcのモジュール関連図</title>
+      <desc id="diagram-description">
+        mainを起点とする内部関数と公開APIの呼び出し関係。
+      </desc>
+      <defs>
+        <marker id="arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5"
+                orient="auto">
+          <polygon points="0 0, 9 3.5, 0 7" fill="#5d6d82"/>
+        </marker>
+        <marker id="signal-arrow" markerWidth="9" markerHeight="7"
+                refX="8" refY="3.5" orient="auto">
+          <polygon points="0 0, 9 3.5, 0 7" fill="#b14c4c"/>
+        </marker>
+      </defs>
+
+      <rect class="group" x="30" y="35" width="880" height="790" rx="12"/>
+      <text class="group-title" x="50" y="62">pixcopyproc.c</text>
+
+      <!-- Relations are drawn before nodes so lines remain behind boxes. -->
+      <path class="edge" d="M470 140 V190 H170 V230"/>
+      <path class="edge" d="M470 140 V190 H370 V230"/>
+      <path class="edge" d="M470 140 V190 H590 V230"/>
+      <path class="edge" d="M470 140 V190 H790 V230"/>
+
+      <path class="edge" d="M370 282 V335 H170 V375"/>
+      <path class="edge" d="M370 282 V335 H370 V375"/>
+      <path class="edge" d="M370 282 V335 H590 V375"/>
+      <path class="edge" d="M370 282 V335 H790 V375"/>
+
+      <path class="edge" d="M590 427 V480 H370 V520"/>
+      <path class="edge" d="M590 427 V480 H590 V520"/>
+      <path class="edge" d="M590 427 V480 H790 V520"/>
+
+      <path class="edge" d="M790 282 V335 H790 V375"/>
+      <path class="edge" d="M790 282 V335 H590 V375"/>
+
+      <path class="edge" d="M370 572 V625 H590 V665"/>
+      <path class="edge" d="M790 427 V625 H590 V665"/>
+
+      <path class="signal-edge" d="M530 114 H890 V716 H870"/>
+
+      <!-- Application entry point. -->
+      <rect class="module entry" x="410" y="88" width="120" height="52" rx="8"/>
+      <text class="module-name" x="470" y="114">main</text>
+
+      <!-- Main-level modules. -->
+      <rect class="module" x="110" y="230" width="120" height="52" rx="8"/>
+      <text class="module-name" x="170" y="256">usage</text>
+
+      <rect class="module" x="310" y="230" width="120" height="52" rx="8"/>
+      <text class="module-name" x="370" y="256">load_config</text>
+
+      <rect class="module" x="530" y="230" width="120" height="52" rx="8"/>
+      <text class="module-name" x="590" y="256">multiply_size</text>
+
+      <rect class="module public" x="720" y="230" width="140" height="52" rx="8"/>
+      <text class="module-name" x="790" y="256">pixcopy_copy_frame</text>
+
+      <!-- Configuration modules. -->
+      <rect class="module" x="110" y="375" width="120" height="52" rx="8"/>
+      <text class="module-name" x="170" y="401">trim</text>
+
+      <rect class="module" x="310" y="375" width="120" height="52" rx="8"/>
+      <text class="module-name" x="370" y="401">parse_decimal</text>
+
+      <rect class="module public" x="515" y="375" width="150" height="52" rx="8"/>
+      <text class="module-name" x="590" y="401">pixcopy_validate_config</text>
+
+      <rect class="module" x="730" y="375" width="120" height="52" rx="8"/>
+      <text class="module-name" x="790" y="401">set_error</text>
+
+      <!-- Validation helpers. -->
+      <rect class="module" x="515" y="520" width="150" height="52" rx="8"/>
+      <text class="module-name" x="590" y="546">aspect_matches</text>
+
+      <!-- Signal module. -->
+      <rect class="module" x="710" y="690" width="160" height="52" rx="8"/>
+      <text class="module-name" x="790" y="716">handle_signal</text>
+
+      <!-- Legend. -->
+      <rect class="module entry" x="70" y="770" width="34" height="22" rx="4"/>
+      <text class="legend" x="114" y="786">エントリーポイント</text>
+      <rect class="module public" x="250" y="770" width="34" height="22" rx="4"/>
+      <text class="legend" x="294" y="786">外部公開モジュール</text>
+      <rect class="module" x="450" y="770" width="34" height="22" rx="4"/>
+      <text class="legend" x="494" y="786">内部モジュール</text>
+    </svg>
+  </main>
+</body>
+</html>
